@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>EMBERVALE ATLAS — 1 continent · 12 districts · 36 landmarks · 24 quests · 120 star shards · 6 vehicles</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#101826;font-family:Georgia,'Times New Roman',serif;color:#fff8e7}
+#wrap{position:fixed;inset:0}
+canvas#game{position:absolute;inset:0;width:100%;height:100%;display:block}
+.panel{position:absolute;background:rgba(16,22,38,.82);border:2px solid rgba(255,196,86,.75);border-radius:12px;padding:10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.45);backdrop-filter:blur(3px)}
+#hudStats{top:12px;left:12px;min-width:238px;z-index:5}
+#hudStats h1{font-size:19px;letter-spacing:2px;color:#ffd166}
+#hudStats .sub{font-size:11.5px;color:#ffe9b8;margin:2px 0 7px}
+.barRow{display:flex;align-items:center;gap:7px;font-size:12px;margin:3px 0}
+.barRow b{width:58px;color:#ffe9b8}
+.bar{flex:1;height:11px;background:rgba(255,255,255,.16);border-radius:6px;overflow:hidden;border:1px solid rgba(255,255,255,.35)}
+.bar i{display:block;height:100%;transition:width .15s}
+#hpFill{background:linear-gradient(90deg,#e63946,#ff8fa3)}#stFill{background:linear-gradient(90deg,#2ec4b6,#95f2d9)}#xpFill{background:linear-gradient(90deg,#f4a261,#ffd166)}
+#statLine{font-size:13px;margin-top:6px;color:#fff;line-height:1.45}
+#hudRight{top:12px;right:12px;z-index:5;text-align:center;padding:8px}
+#minimap{display:block;border-radius:8px;border:1px solid rgba(255,209,102,.6)}
+#clockLine{font-size:12.5px;margin-top:6px;color:#ffe9b8;white-space:nowrap}
+#compass{font-size:22px;color:#ffd166;line-height:1}
+#questPanel{left:12px;bottom:12px;max-width:380px;z-index:5}
+#questPanel .qtag{font-size:11px;letter-spacing:2px;color:#8be9d8}
+#questTitle{font-size:18px;color:#ffd166;margin:2px 0}
+#questText{font-size:13.5px;line-height:1.4}
+#questMeta{font-size:12.5px;color:#ffe9b8;margin-top:5px}
+#hintPanel{right:12px;bottom:12px;z-index:5;font-size:12px;line-height:1.55;text-align:right;color:#ffe9b8}
+#speedo{font-size:24px;color:#ffd166;font-weight:bold}
+#toast{position:absolute;top:86px;left:50%;transform:translateX(-50%);z-index:8;background:rgba(60,36,8,.92);border:2px solid #ffd166;border-radius:12px;padding:10px 20px;font-size:17px;color:#fff3cf;display:none;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:92vw}
+#prompt{position:absolute;bottom:118px;left:50%;transform:translateX(-50%);z-index:8;background:rgba(16,22,38,.9);border:2px solid #8be9d8;border-radius:999px;padding:7px 18px;font-size:15px;display:none;white-space:nowrap}
+#districtBanner{position:absolute;top:182px;left:50%;transform:translateX(-50%);z-index:4;text-align:center;display:none;text-shadow:0 3px 14px #000}
+#districtBanner .dname{font-size:40px;letter-spacing:4px;color:#fff3cf}
+#districtBanner .dbiome{font-size:15px;letter-spacing:3px;color:#ffd166}
+.overlay{position:absolute;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(8,12,24,.30);padding:14px}
+.card{background:linear-gradient(160deg,rgba(24,30,52,.97),rgba(52,34,18,.97));border:3px solid #ffd166;border-radius:18px;max-width:880px;width:100%;max-height:94vh;overflow:auto;padding:26px 32px;box-shadow:0 20px 70px rgba(0,0,0,.7);text-align:center}
+.card h1{font-size:52px;letter-spacing:5px;color:#ffd166;text-shadow:0 4px 0 #8a4b12,0 8px 26px #000}
+.card h2{font-size:30px;color:#ffd166;letter-spacing:2px;margin-bottom:10px}
+.spec{font-size:16.5px;color:#8be9d8;margin:8px 0;line-height:1.5}
+.story{font-size:15.5px;line-height:1.6;color:#fff3cf;max-width:720px;margin:10px auto;text-align:left}
+.controls{font-size:13.5px;line-height:1.7;color:#ffe9b8;margin:10px auto}
+button{font-family:inherit;cursor:pointer;border:2px solid #ffd166;background:linear-gradient(180deg,#b45f16,#7c3a0a);color:#fff8e7;border-radius:10px;padding:11px 26px;font-size:18px;letter-spacing:1px;margin:5px}
+button:hover{filter:brightness(1.2)}button.sel{background:linear-gradient(180deg,#2a9d8f,#14665c);border-color:#8be9d8}
+button.small{font-size:13px;padding:6px 13px}
+#mapCard{max-width:1060px}#fullmap{width:100%;height:auto;border-radius:10px;border:2px solid #ffd166;display:block}
+#questList{text-align:left;font-size:14px;line-height:1.45;max-height:58vh;overflow:auto}
+#questList .q{padding:8px 10px;border-bottom:1px solid rgba(255,209,102,.3)}
+#questList .done{opacity:.55;text-decoration:line-through}
+#questList .active{background:rgba(255,209,102,.14);border-radius:8px}
+#topBtns{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:6;display:flex;gap:6px}
+#touch{position:absolute;inset:auto 0 0 0;z-index:9;display:none;justify-content:space-between;padding:0 16px 86px;pointer-events:none}
+#joy{width:118px;height:118px;border-radius:50%;border:2px solid rgba(255,209,102,.8);background:rgba(16,22,38,.45);position:relative;pointer-events:auto;touch-action:none}
+#joyKnob{width:50px;height:50px;border-radius:50%;background:rgba(255,209,102,.85);position:absolute;left:34px;top:34px}
+#touchBtns{display:flex;flex-direction:column;gap:10px;pointer-events:auto}
+#touchBtns button{width:64px;height:64px;border-radius:50%;font-size:15px;padding:0}
+@media(max-width:700px){
+ #hudStats{min-width:0;width:172px;padding:7px 9px}#hudStats h1{font-size:14px}#hudStats .sub{display:none}
+ #hudRight{padding:5px}#minimap{width:104px;height:78px}#clockLine{font-size:10.5px}
+ #questPanel{max-width:62vw;padding:7px 9px;bottom:8px;left:8px}#questTitle{font-size:14px}#questText{font-size:11.5px}
+ #hintPanel{display:none}#topBtns{display:none}#touch{padding-bottom:178px}#prompt{bottom:348px;font-size:13px}
+ #touch{display:flex}.card{padding:16px}.card h1{font-size:32px}.spec{font-size:13.5px}.story{font-size:13.5px}
+ #districtBanner .dname{font-size:26px}#toast{font-size:13.5px;top:164px}
+}
+</style></head><body>
+<div id="wrap">
+<canvas id="game"></canvas>
+<div class="panel" id="hudStats">
+ <h1>EMBERVALE ATLAS</h1>
+ <div class="sub">1 continent · 12 districts · 36 landmarks · 24 quests · 120 shards · 6 vehicles</div>
+ <div class="barRow"><b>❤ Health</b><div class="bar"><i id="hpFill"></i></div><span id="hpNum"></span></div>
+ <div class="barRow"><b>⚡ Stamina</b><div class="bar"><i id="stFill"></i></div><span id="stNum"></span></div>
+ <div class="barRow"><b>★ XP</b><div class="bar"><i id="xpFill"></i></div><span id="xpNum"></span></div>
+ <div id="statLine"></div>
+</div>
+<div class="panel" id="hudRight">
+ <canvas id="minimap" width="216" height="162"></canvas>
+ <div id="compass">⬆</div><div id="clockLine"></div>
+</div>
+<div id="topBtns">
+ <button class="small" id="btnMap">🗺 Map (M)</button>
+ <button class="small" id="btnQuests">📜 Quests (Q)</button>
+ <button class="small" id="btnWeather">🌦 Weather</button>
+ <button class="small" id="btnMute">🔊 Sound</button>
+ <button class="small" id="btnHelp">? Help (H)</button>
+</div>
+<div class="panel" id="questPanel">
+ <div class="qtag" id="questTag">MAIN QUEST</div>
+ <div id="questTitle"></div><div id="questText"></div><div id="questMeta"></div>
+</div>
+<div class="panel" id="hintPanel"><div id="speedo"></div>
+ WASD walk · SHIFT sprint · E interact / drive<br>
+ Click = waypoint route · M map · Q quests<br>P pause · R restart · H help</div>
+<div id="toast"></div><div id="prompt"></div>
+<div id="districtBanner"><div class="dname"></div><div class="dbiome"></div></div>
+<div id="touch"><div id="joy"><div id="joyKnob"></div></div>
+ <div id="touchBtns"><button id="tInteract">E</button><button id="tMap">MAP</button><button id="tSprint">RUN</button></div></div>
+
+<div class="overlay" id="startScreen"><div class="card">
+ <h1>EMBERVALE ATLAS</h1>
+ <div class="spec">1 traversable continent (4800×3600) · 12 named districts · 36 discoverable landmarks<br>
+ 24 quests (8-chapter main story + 16 side quests) · 120 star shards · 6 drivable vehicles · 7 towns</div>
+ <p class="story">The Ember Atlas — the map that held the twelve districts of Embervale together — has shattered into
+ star shards, and its eight story-pages have scattered to lighthouses, shrines, ruins and observatories.
+ You are <b>Wren the cartographer</b>. Walk or drive the whole continent, follow the golden route line,
+ recover the pages, help the townsfolk, and rebind the Atlas before the starfall fades.</p>
+ <div class="controls"><b>Walk</b> WASD / arrows · <b>Sprint</b> SHIFT · <b>Interact / enter vehicle</b> E ·
+ <b>Waypoint</b> mouse click · <b>Map</b> M · <b>Quest log</b> Q · <b>Pause</b> P · <b>Restart</b> R · <b>Help</b> H<br>
+ Roads make vehicles faster · thorn patches wound you · shrines &amp; inns heal · day, night &amp; weather turn as you roam.</div>
+ <div>Difficulty:
+  <button class="small diffBtn" data-diff="story">📖 Story</button>
+  <button class="small diffBtn sel" data-diff="explorer">🧭 Explorer</button>
+  <button class="small diffBtn" data-diff="expedition">🏔 Expedition</button></div>
+ <button id="startBtn">▶ &nbsp;START EXPLORING</button>
+ <div class="controls" id="seedLine"></div>
+</div></div>
+
+<div class="overlay" id="mapScreen"><div class="card" id="mapCard">
+ <h2>🗺 THE EMBER ATLAS — 12 DISTRICTS · 36 LANDMARKS</h2>
+ <canvas id="fullmap" width="980" height="700"></canvas>
+ <div class="controls">◆ discovered landmark &nbsp;◇ undiscovered &nbsp;★ quest target &nbsp;● you &nbsp;— roads &nbsp;┄ route &nbsp;·&nbsp; M / Esc to close</div>
+ <button id="mapClose">Close map</button></div></div>
+
+<div class="overlay" id="questScreen"><div class="card">
+ <h2>📜 QUEST LOG — 24 QUESTS</h2><div id="questList"></div>
+ <button id="questClose">Close (Q)</button></div></div>
+
+<div class="overlay" id="helpScreen"><div class="card">
+ <h2>HOW TO ROAM EMBERVALE</h2>
+ <p class="story">Follow the <b>golden dashed route</b> and compass arrow to your quest target, then press <b>E</b> there.
+ Talk to townsfolk (E) to accept 16 side quests. Press E beside any of the <b>6 vehicles</b> to drive it — roads
+ give a speed bonus, headlights switch on at night. Collect <b>120 star shards</b>, discover <b>36 landmarks</b>
+ (+XP each), wade rivers slowly or use bridges, avoid thorn patches, heal at shrines and inns.
+ Finish the 8-chapter main story to rebind the Atlas — then keep free-roaming.</p>
+ <div class="controls">WASD/arrows move · SHIFT sprint (stamina) · E interact/drive · click waypoint · M map · Q quest log · P pause · R restart · H help · touch joystick on mobile</div>
+ <button id="helpClose">Back to the road</button></div></div>
+
+<div class="overlay" id="pauseScreen"><div class="card"><h2>⏸ PAUSED</h2>
+ <p class="story" style="text-align:center">The road waits for you, Wren.</p>
+ <button id="resumeBtn">Resume (P)</button><button id="restartBtn2">Restart (R)</button></div></div>
+
+<div class="overlay" id="winScreen"><div class="card"><h2>🏆 THE ATLAS IS REBOUND!</h2>
+ <p class="story" id="winText" style="text-align:center"></p>
+ <button id="freeRoamBtn">Keep free-roaming</button><button id="restartBtn3">Play again (R)</button></div></div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);
+const SEED=parseInt(params.get('seed')||'12242026',10);
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const rng=mulberry32(SEED);
+const WORLD={w:4800,h:3600};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), dist=(x1,y1,x2,y2)=>Math.hypot(x2-x1,y2-y1);
+const lerp=(a,b,t)=>a+(b-a)*t;
+/* ---------- 12 districts (4x3 grid, each 1200x1200) ---------- */
+const DISTRICT_DEFS=[
+ ['Frost Peaks','frost','#dfe9f2','#b9cfe4','❄'],['Starfall Highland','highland','#8d86b8','#6f679e','☄'],
+ ['Crystal Caves','crystal','#7fb3b0','#5b8f96','💎'],['Ember Canyon','canyon','#c97b4a','#a85a30','🌋'],
+ ['Pinewood Reach','forest','#4e7d46','#3a6336','🌲'],['Kingsmere Old Town','oldtown','#b8a37e','#9a855e','🏰'],
+ ['Lake Country','lake','#6fae7d','#4f8f66','🏞'],['Salt Flats','salt','#e8e2d2','#cfc4a8','🧂'],
+ ['Ember Harbour','harbour','#7fae8e','#5d8f72','⚓'],['Golden Fields','farm','#c9b458','#a8943e','🌾'],
+ ['Mirefen Marsh','marsh','#5f7d5a','#47624a','🐸'],['Sunscar Desert','desert','#e0b96e','#c99b4e','🏜']];
+const districts=DISTRICT_DEFS.map((d,i)=>({id:i,name:d[0],biome:d[1],ground:d[2],ground2:d[3],icon:d[4],
+ x:(i%4)*1200,y:Math.floor(i/4)*1200,w:1200,h:1200,cx:(i%4)*1200+600,cy:Math.floor(i/4)*1200+600}));
+function districtAt(x,y){const c=clamp(Math.floor(x/1200),0,3),r=clamp(Math.floor(y/1200),0,2);return districts[r*4+c]}
+/* ---------- towns, roads, water ---------- */
+const towns=[
+ {name:'Port Ember',x:560,y:3060,district:8},{name:'Pine Hollow',x:600,y:1800,district:4},
+ {name:'Kingsmere',x:1800,y:1850,district:5},{name:'Lakeshore',x:3050,y:1750,district:6},
+ {name:'Wheatford',x:1750,y:3050,district:9},{name:'Oasis of Bells',x:4200,y:3000,district:11},
+ {name:'Frostgate',x:650,y:620,district:0}];
+const roads=[[0,4],[4,3],[3,5],[0,1],[1,2],[2,3],[2,6],[6,1],[1,6],[4,2],[5,3]];
+function roadPoints(a,b){const A=towns[a],B=towns[b],pts=[];const mx=(A.x+B.x)/2+(rng()-.5)*500,my=(A.y+B.y)/2+(rng()-.5)*500;
+ for(let i=0;i<=24;i++){const t=i/24;pts.push({x:(1-t)*(1-t)*A.x+2*(1-t)*t*mx+t*t*B.x,y:(1-t)*(1-t)*A.y+2*(1-t)*t*my+t*t*B.y})}return pts}
+const roadPolys=roads.map(r=>roadPoints(r[0],r[1]));
+const roadSamples=roadPolys.flat();
+function nearRoad(x,y,d){for(const p of roadSamples)if(Math.abs(p.x-x)<d&&Math.abs(p.y-y)<d&&dist(x,y,p.x,p.y)<d)return true;return false}
+const lake={x:3350,y:1500,rx:430,ry:300};
+function riverX(y){return 2450+Math.sin(y/520)*260}
+function inWater(x,y){const dx=(x-lake.x)/lake.rx,dy=(y-lake.y)/lake.ry;if(dx*dx+dy*dy<1)return true;
+ return Math.abs(x-riverX(y))<85&&y>240&&y<3360}
+/* ---------- 36 landmarks ---------- */
+const LM_NAMES=[['Aurora Watchtower','tower'],['Frostgate Shrine','shrine'],['Icefall Bridge','bridge'],
+ ['Starfall Observatory','observatory'],['Meteor Shrine','shrine'],['Highland Windmill','windmill'],
+ ['Crystal Gate','ruin'],['Echo Cavern Mouth','cave'],['Amethyst Spire','tower'],
+ ['Ember Arch','ruin'],['Cinder Lighthouse','lighthouse'],['Magma Shrine','shrine'],
+ ['Old Pine Elder','tree'],['Mossback Ruins','ruin'],['Pinewood Windmill','windmill'],
+ ['Kingsmere Bell Tower','tower'],['Founder Statue','statue'],['Old Town Shrine','shrine'],
+ ['Lakeshore Lighthouse','lighthouse'],['Mirror Pier','bridge'],['Willow Shrine','shrine'],
+ ['Salt Mirror Monolith','ruin'],['White Windmill','windmill'],['Brine Shrine','shrine'],
+ ['Harbour Lighthouse','lighthouse'],['Tidebell Tower','tower'],['Sailor Shrine','shrine'],
+ ['Golden Windmill','windmill'],['Harvest Shrine','shrine'],['Scarecrow King','statue'],
+ ['Mirefen Boardwalk','bridge'],['Frog Shrine','shrine'],['Sunken Chapel','ruin'],
+ ['Dune Observatory','observatory'],['Sunscar Ruins','ruin'],['Oasis Shrine','shrine']];
+const landmarks=LM_NAMES.map((n,i)=>{const d=districts[Math.floor(i/3)],k=i%3;
+ const fx=[.24,.55,.82][k]+(rng()-.5)*.08, fy=[.3,.68,.38][k]+(rng()-.5)*.08;
+ return{id:i,name:n[0],type:n[1],district:d.id,x:Math.round(d.x+fx*1200),y:Math.round(d.y+fy*1200),discovered:false}});
+/* ---------- buildings, decor, thorns, shards, npcs, animals ---------- */
+const buildings=[];const ROOFS=['#a63d2f','#7c4a21','#33526b','#5d7a3a','#8a5a8e','#b45f16'];
+towns.forEach((t,ti)=>{const n=9+(ti%3);for(let i=0;i<n;i++){const a=i/n*Math.PI*2+rng()*.5,r=95+rng()*150;
+ const bx=t.x+Math.cos(a)*r,by=t.y+Math.sin(a)*r*.8,w=64+rng()*46,h=52+rng()*36;
+ buildings.push({x:bx-w/2,y:by-h/2,w,h,town:t.name,roof:ROOFS[(ti+i)%ROOFS.length],
+  kind:i===0?'inn':(i===1?'shop':'house'),label:i===0?t.name+' Inn':(i===1?'Shop':'')})}});
+const decor=[];const DECOR_BY_BIOME={forest:['pine','pine','pine','rock'],frost:['pine','rock','rock'],desert:['cactus','rock','dune'],
+ farm:['hay','tree','fence'],marsh:['reed','tree','rock'],salt:['rock','crystal'],crystal:['crystal','crystal','rock'],
+ canyon:['rock','cactus','rock'],harbour:['tree','rock','barrel'],oldtown:['tree','lamp','rock'],lake:['tree','reed','rock'],highland:['rock','tree','crystal']};
+for(let i=0;i<1500;i++){const x=rng()*WORLD.w,y=rng()*WORLD.h;if(inWater(x,y))continue;
+ const d=districtAt(x,y),opts=DECOR_BY_BIOME[d.biome];
+ decor.push({x,y,kind:opts[Math.floor(rng()*opts.length)],s:.7+rng()*.8,ph:rng()*6.28})}
+const thorns=[];for(let i=0;i<42;i++){const x=200+rng()*4400,y=200+rng()*3200;if(!inWater(x,y))thorns.push({x,y,r:32+rng()*26})}
+const shards=[];for(let i=0;i<120;i++){let x,y,tries=0;do{x=90+rng()*4620;y=90+rng()*3420;tries++}while(inWater(x,y)&&tries<20);
+ shards.push({id:i,x,y,taken:false,ph:rng()*6.28})}
+const NPC_NAMES=['Mara the Fisher','Old Tobin','Sister Pell','Bram','Yuna','Casper','Odile','Fenwick','Alma','Rurik','Tamsin','Hollis','Mira','Gideon','Poppy','Soren','Vera','Amos','Lina','Cato','Isolde','Barnaby','Nadia','Felix','Greta','Owen','Sable','Hugo'];
+const NPC_LINES=['The Atlas pages sing at night, cartographer.','Roads are faster than thorns, trust me.','I saw a star shard sparkle over yonder.','Mind the mire — and the midges.','Your route line glows gold. Lovely.','Shrines mend more than boots.','Drive safe past the canyon bend!','Kingsmere bells ring at dusk.'];
+const npcs=NPC_NAMES.map((n,i)=>{const t=towns[i%towns.length];
+ return{name:n,home:t.name,x:t.x+(rng()-.5)*340,y:t.y+(rng()-.5)*260,tx:0,ty:0,t:rng()*4,
+ color:['#e63946','#2a9d8f','#f4a261','#4361ee','#9b5de5','#ef476f'][i%6],line:NPC_LINES[i%NPC_LINES.length]}});
+npcs.forEach(n=>{n.tx=n.x;n.ty=n.y});
+const animals=[];for(let i=0;i<44;i++){const x=rng()*WORLD.w,y=rng()*WORLD.h;
+ animals.push({x,y,tx:x,ty:y,t:rng()*5,kind:['deer','rabbit','fox','goat'][i%4],ph:rng()*6.28})}
+/* ---------- 6 vehicles ---------- */
+const VEHICLE_DEFS=[['Ember Cart','#e63946',560],['Pine Runner','#2a9d8f',610],['Kingsmere Coach','#4361ee',520],
+ ['Lakeshore Skiff-Car','#00b4d8',640],['Wheatford Wagon','#f4a261',500],['Dune Comet','#ffd166',720]];
+const vehicles=VEHICLE_DEFS.map((v,i)=>({id:i,name:v[0],color:v[1],maxSpeed:v[2],
+ x:towns[i].x+70,y:towns[i].y+95,angle:-.5+i*.3,speed:0,town:towns[i].name}));
+/* ---------- 24 quests ---------- */
+const lm=id=>landmarks[id];
+const MAIN_QUESTS=[
+ ['Ch.1 · The First Page','Sailor Shrine keeps page one. Follow the golden route east of Port Ember.',26,60,80],
+ ['Ch.2 · Bells of Kingsmere','Carry the page to the Kingsmere Bell Tower — the bells must ring it awake.',15,80,110],
+ ['Ch.3 · The Pinewood Verse','The Old Pine Elder remembers verse three. Visit it in Pinewood Reach.',12,90,130],
+ ['Ch.4 · Mirror on the Lake','Hold page four to the Lakeshore Lighthouse light at the water edge.',18,110,160],
+ ['Ch.5 · Salt and Silence','The Salt Mirror Monolith reflects what the Atlas forgot. Reach it.',21,130,190],
+ ['Ch.6 · Crystal Echo','Echo Cavern Mouth hums page six back to you. Listen there.',7,160,230],
+ ['Ch.7 · Ember Heart','The Magma Shrine in Ember Canyon can re-forge the binding.',11,190,280],
+ ['Ch.8 · Starfall Binding','Climb to the Starfall Observatory and rebind the Ember Atlas under the falling stars.',3,300,450]];
+const SIDE_DEFS=[
+ ['Lost Lantern','Mara lost her lantern by the Harbour Lighthouse.',24],['Tidebell Tune','Ring the Tidebell Tower for the fleet.',25],
+ ['Harvest Blessing','Ask the Harvest Shrine for a golden season.',28],['Scarecrow Crown','Crown the Scarecrow King with wheat.',29],
+ ['Frog Chorus','The Frog Shrine choir needs an audience.',31],['Sunken Bells','Visit the Sunken Chapel in the marsh.',32],
+ ['Dune Stars','Chart one star from the Dune Observatory.',33],['Ruins of Sunscar','Sketch the Sunscar Ruins for the guild.',34],
+ ['Oasis Water','Bring word to the Oasis Shrine keeper.',35],['Brine Offering','Leave salt at the Brine Shrine.',23],
+ ['White Sails','Check the White Windmill sails turn true.',22],['Willow Wish','Tie a wish at the Willow Shrine.',20],
+ ['Mirror Pier','Walk the Mirror Pier at any hour.',19],['Founder Day','Polish the Founder Statue plaque.',16],
+ ['Mossback Map','Copy the carvings at Mossback Ruins.',13],['Aurora Promise','Watch for aurora at Aurora Watchtower.',0]];
+const quests=[];
+MAIN_QUESTS.forEach((q,i)=>quests.push({id:i,kind:'main',title:q[0],text:q[1],targetLm:q[2],coins:q[3],xp:q[4],state:i===0?'active':'locked'}));
+SIDE_DEFS.forEach((q,i)=>quests.push({id:8+i,kind:'side',title:q[0],text:q[1],targetLm:q[2],coins:35+i*4,xp:45+i*5,
+ giver:npcs[i%npcs.length].name,state:'available'}));
+function questTarget(q){const L=lm(q.targetLm);return{x:L.x,y:L.y,name:L.name}}
+</script>
+<script>
+/* ---------- state ---------- */
+const DIFF={story:{drain:2,label:'Story'},explorer:{drain:5,label:'Explorer'},expedition:{drain:10,label:'Expedition'}};
+const S={started:false,paused:false,won:false,freeRoam:false,difficulty:'explorer',muted:false,
+ player:{x:towns[0].x,y:towns[0].y+40,vx:0,vy:0,angle:-Math.PI/2,moving:false,sprinting:false},
+ inVehicle:null,hp:100,stamina:100,xp:0,coins:25,shards:0,discovered:0,questsDone:0,score:0,
+ mainIdx:0,sideActive:null,waypoint:null,timeH:9.5,weather:'clear',weatherT:50,district:-1,
+ toastT:0,bannerT:0,playT:0,respawns:0,lastPrompt:''};
+const keys={};let particles=[],clouds=[];
+for(let i=0;i<26;i++)clouds.push({x:rng()*WORLD.w,y:rng()*WORLD.h,s:90+rng()*180,v:6+rng()*10});
+let cam={x:S.player.x,y:S.player.y,zoom:1};
+const cv=$('game'),ctx=cv.getContext('2d');
+function resize(){cv.width=innerWidth;cv.height=innerHeight}addEventListener('resize',resize);resize();
+/* ---------- audio ---------- */
+let AC=null;function beep(f,d,type,g){if(S.muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+ if(AC.state==='suspended')AC.resume();const o=AC.createOscillator(),gn=AC.createGain();
+ o.type=type||'sine';o.frequency.value=f;gn.gain.setValueAtTime(g||.06,AC.currentTime);
+ gn.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+(d||.15));o.connect(gn).connect(AC.destination);
+ o.start();o.stop(AC.currentTime+(d||.15))}catch(e){}}
+const sfx={pickup:()=>{beep(880,.12);setTimeout(()=>beep(1320,.14),70)},
+ quest:()=>{[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.22,'triangle',.07),i*110))},
+ discover:()=>{beep(659,.18,'triangle');setTimeout(()=>beep(988,.25,'triangle'),120)},
+ hurt:()=>beep(160,.15,'sawtooth',.04),heal:()=>beep(740,.3,'sine',.05),
+ engine:()=>beep(90,.25,'sawtooth',.025),talk:()=>beep(440,.09,'triangle',.04)};
+/* ---------- helpers ---------- */
+function toast(msg,secs){const t=$('toast');t.innerHTML=msg;t.style.display='block';S.toastT=secs||3.2}
+function addXP(n){S.xp+=n}function level(){return Math.floor(Math.sqrt(S.xp/120))+1}
+function activeQuest(){if(S.sideActive!==null)return quests[S.sideActive];
+ return S.mainIdx<8?quests[S.mainIdx]:null}
+function recomputeScore(){S.score=S.coins+S.shards*25+S.discovered*50+S.questsDone*200+S.xp}
+function burst(x,y,color,n,spd){for(let i=0;i<(n||14);i++){const a=Math.random()*6.28,v=(spd||90)*(.3+Math.random());
+ particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.7+Math.random()*.6,t:0,color,r:2+Math.random()*3.5})}}
+function collide(x,y,r){x=clamp(x,30,WORLD.w-30);y=clamp(y,30,WORLD.h-30);
+ for(const b of buildings){if(x>b.x-r&&x<b.x+b.w+r&&y>b.y-r&&y<b.y+b.h+r){
+  const dl=Math.abs(x-(b.x-r)),dr=Math.abs(x-(b.x+b.w+r)),dt=Math.abs(y-(b.y-r)),db=Math.abs(y-(b.y+b.h+r));
+  const m=Math.min(dl,dr,dt,db);if(m===dl)x=b.x-r;else if(m===dr)x=b.x+b.w+r;else if(m===dt)y=b.y-r;else y=b.y+b.h+r}}
+ return{x,y}}
+/* ---------- quest / interact logic ---------- */
+function completeQuest(q){q.state='done';S.questsDone++;S.coins+=q.coins;addXP(q.xp);
+ const T=questTarget(q);burst(T.x,T.y,'#ffd166',34,150);sfx.quest();recomputeScore();
+ if(q.kind==='main'){S.mainIdx++;if(S.mainIdx<8){quests[S.mainIdx].state='active';
+   toast('🏆 <b>'+q.title+'</b> complete! +'+q.coins+' coins · +'+q.xp+' XP<br>Next: '+quests[S.mainIdx].title,4.5)}
+  else{S.won=true;showWin();toast('🏆 <b>'+q.title+'</b> complete! The Ember Atlas is rebound!',5)}}
+ else{S.sideActive=null;toast('🏆 Side quest <b>'+q.title+'</b> complete! +'+q.coins+' coins · +'+q.xp+' XP',4)}
+ updateHUD()}
+function nearestVehicle(d){let best=null,bd=d;for(const v of vehicles){const dd=dist(S.player.x,S.player.y,v.x,v.y);
+ if(dd<bd){bd=dd;best=v}}return best}
+function nearestNPC(d){let best=null,bd=d;for(const n of npcs){const dd=dist(S.player.x,S.player.y,n.x,n.y);
+ if(dd<bd){bd=dd;best=n}}return best}
+function healSpot(){for(const b of buildings)if(b.kind==='inn'&&dist(S.player.x,S.player.y,b.x+b.w/2,b.y+b.h/2)<110)return b.label;
+ for(const L of landmarks)if(L.type==='shrine'&&dist(S.player.x,S.player.y,L.x,L.y)<95)return L.name;return null}
+function interact(){if(!S.started||S.paused)return false;
+ const q=activeQuest();
+ if(q){const T=questTarget(q);if(dist(S.player.x,S.player.y,T.x,T.y)<95){completeQuest(q);return true}}
+ if(S.inVehicle){const v=S.inVehicle;S.inVehicle=null;S.player.x=v.x+52;S.player.y=v.y+20;v.speed=0;
+  toast('🚶 You step out of the <b>'+v.name+'</b>.');return true}
+ const v=nearestVehicle(95);
+ const npc=nearestNPC(85);
+ const npcFirst=npc&&(!v||dist(S.player.x,S.player.y,npc.x,npc.y)<=dist(S.player.x,S.player.y,v.x,v.y));
+ if(v&&!npcFirst){S.inVehicle=v;S.player.x=v.x;S.player.y=v.y;sfx.engine();
+  toast('🚗 Driving the <b>'+v.name+'</b> ('+v.town+') — WASD to drive, E to step out. Roads = speed bonus!');return true}
+ if(npc){sfx.talk();
+  const offer=quests.find(qq=>qq.kind==='side'&&qq.state==='available'&&qq.giver===npc.name);
+  if(offer&&S.sideActive===null){offer.state='active';S.sideActive=offer.id;
+   toast('📜 <b>'+npc.name+'</b>: “'+npc.line+'”<br>Side quest accepted: <b>'+offer.title+'</b> → '+questTarget(offer).name,4.5)}
+  else toast('💬 <b>'+npc.name+'</b> ('+npc.home+'): “'+npc.line+'”',3.4);
+  updateHUD();return true}
+ const hs=healSpot();
+ if(hs){S.hp=100;S.stamina=100;sfx.heal();burst(S.player.x,S.player.y,'#8be9d8',22,80);
+  toast('💚 Rested at <b>'+hs+'</b> — health & stamina restored.');updateHUD();return true}
+ return false}
+function respawn(){S.respawns++;S.hp=100;S.stamina=100;S.inVehicle=null;
+ const shr=landmarks.filter(L=>L.type==='shrine').sort((a,b)=>dist(S.player.x,S.player.y,a.x,a.y)-dist(S.player.x,S.player.y,b.x,b.y))[0];
+ S.player.x=shr.x+40;S.player.y=shr.y+40;S.coins=Math.max(0,S.coins-15);
+ toast('🕯 You wake at <b>'+shr.name+'</b>. The road forgives — minus 15 coins.',4.5);updateHUD()}
+function showWin(){recomputeScore();$('winText').innerHTML=
+ 'All <b>8 chapters</b> recovered. Score <b>'+S.score+'</b> · Coins '+S.coins+' · XP '+S.xp+' (Level '+level()+')<br>'+
+ 'Landmarks discovered '+S.discovered+'/36 · Star shards '+S.shards+'/120 · Quests done '+S.questsDone+'/24<br>'+
+ 'Embervale is whole again — and still yours to roam.';
+ $('winScreen').style.display='flex'}
+function restart(){location.href=location.pathname+'?seed='+SEED+'&auto=1&difficulty='+S.difficulty}
+/* ---------- input ---------- */
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;
+ if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
+ if(!S.started)return;
+ if(k==='e')interact();
+ if(k==='m')toggleMap(); if(k==='q')toggleQuests();
+ if(k==='p')togglePause(); if(k==='h')toggleHelp();
+ if(k==='r')restart();
+ if(k==='escape'){closeOverlays()}});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+cv.addEventListener('click',e=>{if(!S.started)return;
+ const wx=cam.x+(e.clientX-cv.width/2)/cam.zoom,wy=cam.y+(e.clientY-cv.height/2)/cam.zoom;
+ S.waypoint={x:clamp(wx,0,WORLD.w),y:clamp(wy,0,WORLD.h)};
+ toast('📍 Waypoint set — follow the teal route line.',2);beep(700,.1)});
+/* touch joystick */
+let joyVec={x:0,y:0},touchSprint=false;
+(function(){const joy=$('joy'),knob=$('joyKnob');let id=null;
+ function setKnob(dx,dy){knob.style.left=(34+dx*32)+'px';knob.style.top=(34+dy*32)+'px'}
+ joy.addEventListener('touchstart',e=>{id=e.changedTouches[0].identifier;e.preventDefault()},{passive:false});
+ joy.addEventListener('touchmove',e=>{for(const t of e.changedTouches)if(t.identifier===id){
+  const r=joy.getBoundingClientRect();let dx=(t.clientX-(r.left+59))/48,dy=(t.clientY-(r.top+59))/48;
+  const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}joyVec={x:dx,y:dy};setKnob(dx,dy)}e.preventDefault()},{passive:false});
+ const end=e=>{joyVec={x:0,y:0};setKnob(0,0)};
+ joy.addEventListener('touchend',end);joy.addEventListener('touchcancel',end);
+ $('tInteract').addEventListener('click',()=>interact());
+ $('tMap').addEventListener('click',()=>toggleMap());
+ $('tSprint').addEventListener('touchstart',e=>{touchSprint=true;e.preventDefault()},{passive:false});
+ $('tSprint').addEventListener('touchend',()=>touchSprint=false)})();
+/* ---------- overlays / buttons ---------- */
+function closeOverlays(){['mapScreen','questScreen','helpScreen'].forEach(id=>$(id).style.display='none')}
+function toggleMap(){const el=$('mapScreen');const open=el.style.display!=='flex';
+ closeOverlays();if(open){el.style.display='flex';drawFullMap()}}
+function toggleQuests(){const el=$('questScreen');const open=el.style.display!=='flex';
+ closeOverlays();if(open){el.style.display='flex';renderQuestLog()}}
+function toggleHelp(){const el=$('helpScreen');const open=el.style.display!=='flex';
+ closeOverlays();if(open)el.style.display='flex'}
+function togglePause(){if(!S.started)return;S.paused=!S.paused;
+ $('pauseScreen').style.display=S.paused?'flex':'none'}
+function renderQuestLog(){const q=activeQuest();
+ $('questList').innerHTML=quests.map(qq=>{const T=questTarget(qq);
+  const icon=qq.state==='done'?'✅':(q&&qq.id===q.id?'★':(qq.state==='locked'?'🔒':'◇'));
+  return '<div class="q '+(qq.state==='done'?'done':'')+(q&&qq.id===q.id?' active':'')+'">'+icon+
+  ' <b>'+qq.title+'</b> <span style="color:#8be9d8">['+(qq.kind==='main'?'MAIN':'SIDE')+']</span> — '+qq.text+
+  '<br><span style="color:#ffe9b8">→ '+T.name+' · reward '+qq.coins+' coins + '+qq.xp+' XP'+
+  (qq.giver?' · from '+qq.giver:'')+' · '+qq.state+'</span></div>'}).join('')}
+document.querySelectorAll('.diffBtn').forEach(b=>b.addEventListener('click',()=>{
+ document.querySelectorAll('.diffBtn').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');
+ S.difficulty=b.dataset.diff;beep(600,.08)}));
+$('startBtn').addEventListener('click',startGame);
+$('btnMap').addEventListener('click',toggleMap);$('mapClose').addEventListener('click',closeOverlays);
+$('btnQuests').addEventListener('click',toggleQuests);$('questClose').addEventListener('click',closeOverlays);
+$('btnHelp').addEventListener('click',toggleHelp);$('helpClose').addEventListener('click',closeOverlays);
+$('resumeBtn').addEventListener('click',togglePause);
+$('restartBtn2').addEventListener('click',restart);$('restartBtn3').addEventListener('click',restart);
+$('freeRoamBtn').addEventListener('click',()=>{$('winScreen').style.display='none';S.freeRoam=true;
+ toast('🌍 Free-roam: 36 landmarks, 120 shards and 16 side quests await.',4)});
+$('btnMute').addEventListener('click',()=>{S.muted=!S.muted;$('btnMute').textContent=S.muted?'🔇 Muted':'🔊 Sound'});
+const WEATHERS=['clear','rain','fog'];
+$('btnWeather').addEventListener('click',()=>{const i=WEATHERS.indexOf(S.weather);
+ S.weather=WEATHERS[(i+1)%3];S.weatherT=50;toast('🌦 Weather: <b>'+S.weather+'</b>');updateHUD()});
+function startGame(){if(S.started)return;S.started=true;$('startScreen').style.display='none';
+ beep(523,.15,'triangle');setTimeout(()=>beep(784,.2,'triangle'),120);
+ const aq=activeQuest();toast('🧭 Welcome, Wren! Follow the golden route'+(aq?' — <b>'+aq.title+'</b>':'')+'.',4.5);
+ updateHUD()}
+$('seedLine').textContent='Deterministic world seed '+SEED+' · same seed = same continent, shards & quests · fully offline, no network';
+/* ---------- update ---------- */
+let lastT=performance.now(),hudT=0;
+function update(dt){if(!S.started||S.paused)return;S.playT+=dt;
+ S.timeH=(S.timeH+dt*24/240)%24; /* full day = 4 minutes */
+ S.weatherT-=dt;if(S.weatherT<=0){S.weather=WEATHERS[Math.floor(Math.random()*3)];S.weatherT=45+Math.random()*30}
+ const p=S.player;let ix=0,iy=0;
+ if(keys['a']||keys['arrowleft'])ix-=1;if(keys['d']||keys['arrowright'])ix+=1;
+ if(keys['w']||keys['arrowup'])iy-=1;if(keys['s']||keys['arrowdown'])iy+=1;
+ ix+=joyVec.x;iy+=joyVec.y;const im=Math.hypot(ix,iy);if(im>1){ix/=im;iy/=im}
+ const wantSprint=(keys['shift']||touchSprint)&&im>.1;
+ if(S.inVehicle){const v=S.inVehicle;
+  if(iy!==0||ix!==0){const target=Math.atan2(iy,ix);let da=target-v.angle;
+   while(da>Math.PI)da-=6.283;while(da<-Math.PI)da+=6.283;v.angle+=clamp(da,-2.6*dt,2.6*dt)}
+  const throttle=(im>.1||S.cruise)?1:0,roadBonus=nearRoad(v.x,v.y,95)?1.3:1;
+  const waterSlow=inWater(v.x,v.y)?.45:1;
+  const targetSpeed=throttle*v.maxSpeed*roadBonus*waterSlow*(wantSprint?1.18:1);
+  v.speed=lerp(v.speed,targetSpeed,1-Math.exp(-dt*(throttle?1.6:2.6)));
+  let nx=v.x+Math.cos(v.angle)*v.speed*dt,ny=v.y+Math.sin(v.angle)*v.speed*dt;
+  const c=collide(nx,ny,26);v.x=c.x;v.y=c.y;p.x=v.x;p.y=v.y;p.angle=v.angle;p.moving=v.speed>12;
+  if(v.speed>160&&Math.random()<.55)particles.push({x:v.x-Math.cos(v.angle)*34,y:v.y-Math.sin(v.angle)*34,
+   vx:(Math.random()-.5)*30,vy:(Math.random()-.5)*30,life:.8,t:0,color:'rgba(214,190,150,.8)',r:4+Math.random()*6});
+  if(v.speed>60&&Math.random()<dt*2)sfx.engine();
+ }else{p.sprinting=wantSprint&&S.stamina>1;
+  if(p.sprinting)S.stamina=Math.max(0,S.stamina-26*dt);else S.stamina=Math.min(100,S.stamina+15*dt);
+  let spd=p.sprinting?345:222;if(inWater(p.x,p.y))spd*=.48;
+  if(S.weather==='rain')spd*=.94;
+  p.vx=ix*spd;p.vy=iy*spd;p.moving=im>.1;
+  if(p.moving)p.angle=Math.atan2(iy,ix);
+  const c=collide(p.x+p.vx*dt,p.y+p.vy*dt,17);p.x=c.x;p.y=c.y}
+ /* hazards / pickups / discovery */
+ for(const t of thorns)if(dist(p.x,p.y,t.x,t.y)<t.r){S.hp-=DIFF[S.difficulty].drain*dt;
+  if(Math.random()<dt*3){sfx.hurt();burst(p.x,p.y,'#7d3c98',5,60)}}
+ if(S.hp<=0){S.hp=0;respawn()}
+ for(const sh of shards)if(!sh.taken&&dist(p.x,p.y,sh.x,sh.y)<(S.inVehicle?52:38)){
+  sh.taken=true;S.shards++;S.coins+=5;addXP(8);sfx.pickup();burst(sh.x,sh.y,'#ffe066',16,110);
+  toast('✦ Star shard <b>'+S.shards+'/120</b> · +5 coins · +8 XP',2);recomputeScore()}
+ for(const L of landmarks)if(!L.discovered&&dist(p.x,p.y,L.x,L.y)<150){
+  L.discovered=true;S.discovered++;addXP(40);sfx.discover();burst(L.x,L.y,'#8be9d8',26,130);
+  toast('◆ Landmark discovered: <b>'+L.name+'</b> ('+districts[L.district].name+') · +40 XP · '+S.discovered+'/36',3.6);
+  recomputeScore()}
+ const d=districtAt(p.x,p.y);
+ if(d.id!==S.district){S.district=d.id;const b=$('districtBanner');
+  b.querySelector('.dname').textContent=d.icon+' '+d.name;
+  b.querySelector('.dbiome').textContent=d.biome.toUpperCase()+' DISTRICT';
+  b.style.display='block';S.bannerT=2.6}
+ if(S.waypoint&&dist(p.x,p.y,S.waypoint.x,S.waypoint.y)<55){S.waypoint=null;toast('📍 Waypoint reached!',2)}
+ /* npcs & animals wander */
+ for(const n of npcs){n.t-=dt;if(n.t<=0){n.t=2+Math.random()*4;
+   const t=towns.find(tt=>tt.name===n.home);n.tx=t.x+(Math.random()-.5)*420;n.ty=t.y+(Math.random()-.5)*320}
+  const dd=dist(n.x,n.y,n.tx,n.ty);if(dd>6){n.x+=(n.tx-n.x)/dd*46*dt;n.y+=(n.ty-n.y)/dd*46*dt}}
+ for(const a of animals){a.t-=dt;if(a.t<=0){a.t=2+Math.random()*5;
+   a.tx=clamp(a.x+(Math.random()-.5)*520,60,WORLD.w-60);a.ty=clamp(a.y+(Math.random()-.5)*520,60,WORLD.h-60)}
+  const dd=dist(a.x,a.y,a.tx,a.ty);if(dd>8){a.x+=(a.tx-a.x)/dd*70*dt;a.y+=(a.ty-a.y)/dd*70*dt}}
+ for(const c of clouds){c.x+=c.v*dt;if(c.x>WORLD.w+300)c.x=-300}
+ particles=particles.filter(pt=>{pt.t+=dt;pt.x+=pt.vx*dt;pt.y+=pt.vy*dt;pt.vx*=.94;pt.vy*=.94;return pt.t<pt.life});
+ cam.x=lerp(cam.x,p.x,1-Math.exp(-dt*5));cam.y=lerp(cam.y,p.y,1-Math.exp(-dt*5));
+ cam.zoom=clamp(Math.min(cv.width/1250,cv.height/820),.55,1.15)*(S.inVehicle?.82:1);
+ if(S.toastT>0){S.toastT-=dt;if(S.toastT<=0)$('toast').style.display='none'}
+ if(S.bannerT>0){S.bannerT-=dt;if(S.bannerT<=0)$('districtBanner').style.display='none'}
+ hudT-=dt;if(hudT<=0){hudT=.12;updateHUD()}}
+</script>
+<script>
+/* ---------- HUD ---------- */
+function fmtClock(){const h=Math.floor(S.timeH),m=Math.floor((S.timeH-h)*60);
+ return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')}
+function darkness(){const t=S.timeH;if(t>7&&t<17)return 0;if(t>=17&&t<19.5)return (t-17)/2.5*.55;
+ if(t>=19.5||t<5)return .55;return .55*(1-(t-5)/2)}
+function updateHUD(){const p=S.player;
+ $('hpFill').style.width=S.hp+'%';$('hpNum').textContent=Math.ceil(S.hp);
+ $('stFill').style.width=S.stamina+'%';$('stNum').textContent=Math.ceil(S.stamina);
+ const xpIn=S.xp%120;$('xpFill').style.width=(xpIn/120*100)+'%';$('xpNum').textContent='Lv '+level();
+ recomputeScore();
+ $('statLine').innerHTML='🪙 '+S.coins+' coins · ✦ '+S.shards+'/120 shards · ◆ '+S.discovered+'/36 landmarks<br>'+
+  '📜 Quests '+S.questsDone+'/24 · ⭐ Score '+S.score+' · '+DIFF[S.difficulty].label;
+ const d=districtAt(p.x,p.y),night=darkness()>.25;
+ $('clockLine').innerHTML=(night?'🌙':'☀')+' '+fmtClock()+' · '+S.weather+' · seed '+SEED+'<br>'+d.icon+' '+d.name;
+ const q=activeQuest();
+ if(q){const T=questTarget(q),dd=Math.round(dist(p.x,p.y,T.x,T.y));
+  $('questTag').textContent=(q.kind==='main'?'★ MAIN QUEST — CHAPTER '+(S.mainIdx+1)+' OF 8':'◇ SIDE QUEST')+(S.sideActive!==null?' (main paused)':'');
+  $('questTitle').textContent=q.title;$('questText').textContent=q.text;
+  $('questMeta').innerHTML='→ <b>'+T.name+'</b> · '+dd+' m · reward '+q.coins+' coins + '+q.xp+' XP'+(dd<95?' · <b>press E!</b>':'');
+  const ang=Math.atan2(T.y-p.y,T.x-p.x);
+  $('compass').style.transform='rotate('+(ang+Math.PI/2)+'rad)';
+ }else{$('questTag').textContent='★ ATLAS REBOUND';$('questTitle').textContent='Free-roam Embervale';
+  $('questText').textContent='All 8 chapters done. Discover 36 landmarks, gather 120 shards, finish side quests.';
+  $('questMeta').textContent='Quests '+S.questsDone+'/24 · Landmarks '+S.discovered+'/36 · Shards '+S.shards+'/120';
+  $('compass').style.transform='rotate(0rad)'}
+ $('speedo').textContent=S.inVehicle?Math.round(S.inVehicle.speed/4)+' km/h · '+S.inVehicle.name:'';
+ /* context prompt */
+ let prompt='';
+ if(S.started&&!S.paused){if(q&&dist(p.x,p.y,questTarget(q).x,questTarget(q).y)<95)prompt='E — complete: '+q.title;
+  else if(S.inVehicle)prompt='E — step out of '+S.inVehicle.name;
+  else{const v=nearestVehicle(95),npc=nearestNPC(85),hs=healSpot();
+   if(v)prompt='E — drive the '+v.name;else if(npc)prompt='E — talk to '+npc.name;
+   else if(hs)prompt='E — rest & heal at '+hs}}
+ const pr=$('prompt');pr.textContent=prompt;pr.style.display=prompt?'block':'none';S.lastPrompt=prompt;
+ drawMinimap()}
+/* ---------- drawing ---------- */
+function w2s(x,y){return{x:(x-cam.x)*cam.zoom+cv.width/2,y:(y-cam.y)*cam.zoom+cv.height/2}}
+const speckles=[];{const r2=mulberry32(SEED+7);for(let i=0;i<2600;i++)speckles.push({x:r2()*WORLD.w,y:r2()*WORLD.h,s:2+r2()*7,a:r2()})}
+function drawWorld(){const z=cam.zoom,vw=cv.width/z,vh=cv.height/z;
+ const x0=cam.x-vw/2-80,x1=cam.x+vw/2+80,y0=cam.y-vh/2-80,y1=cam.y+vh/2+80;
+ ctx.fillStyle='#2e6f9e';ctx.fillRect(0,0,cv.width,cv.height);
+ /* district terrain */
+ for(const d of districts){if(d.x>x1||d.x+1200<x0||d.y>y1||d.y+1200<y0)continue;
+  const a=w2s(d.x,d.y),b=w2s(d.x+1200,d.y+1200);
+  const g=ctx.createLinearGradient(a.x,a.y,b.x,b.y);g.addColorStop(0,d.ground);g.addColorStop(1,d.ground2);
+  ctx.fillStyle=g;ctx.fillRect(a.x,a.y,b.x-a.x,b.y-a.y);
+  if(d.biome==='farm'){ctx.strokeStyle='rgba(120,90,20,.35)';ctx.lineWidth=3;
+   for(let i=1;i<8;i++){const p1=w2s(d.x+i*150,d.y),p2=w2s(d.x+i*150,d.y+1200);
+    ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.stroke()}}
+  if(d.biome==='salt'){ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=2;
+   for(let i=0;i<6;i++){const c=w2s(d.x+200+i*170,d.y+300+(i%3)*260);
+    ctx.beginPath();ctx.arc(c.x,c.y,90*z,0,6.29);ctx.stroke()}}}
+ for(const s of speckles){if(s.x<x0||s.x>x1||s.y<y0||s.y>y1)continue;const p=w2s(s.x,s.y);
+  ctx.fillStyle=s.a>.5?'rgba(255,255,255,.10)':'rgba(0,0,0,.10)';
+  ctx.beginPath();ctx.ellipse(p.x,p.y,s.s*z,s.s*.6*z,s.a*3,0,6.29);ctx.fill()}
+ /* ocean edge + river + lake */
+ ctx.fillStyle='#2e6f9e';const sea=w2s(-400,3540);ctx.fillRect(0,sea.y,cv.width,cv.height-sea.y+400);
+ ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=3;ctx.beginPath();
+ for(let x=0;x<=cv.width;x+=40){const y=sea.y+Math.sin(x/60+performance.now()/700)*4;x===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke();
+ ctx.strokeStyle='#3d8bc2';ctx.lineCap='round';ctx.lineWidth=170*z;ctx.beginPath();
+ for(let y=240;y<=3360;y+=90){const p=w2s(riverX(y),y);y===240?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y)}ctx.stroke();
+ ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=8*z;ctx.beginPath();
+ for(let y=240;y<=3360;y+=90){const p=w2s(riverX(y)-30,y);y===240?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y)}ctx.stroke();
+ const lp=w2s(lake.x,lake.y);ctx.fillStyle='#3d8bc2';ctx.beginPath();
+ ctx.ellipse(lp.x,lp.y,lake.rx*z,lake.ry*z,0,0,6.29);ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.18)';ctx.beginPath();
+ ctx.ellipse(lp.x-lake.rx*.3*z,lp.y-lake.ry*.35*z,lake.rx*.45*z,lake.ry*.3*z,-.4,0,6.29);ctx.fill();
+ /* roads + bridges */
+ for(const poly of roadPolys){ctx.strokeStyle='#8a6f4d';ctx.lineWidth=52*z;ctx.lineJoin='round';ctx.beginPath();
+  poly.forEach((pt,i)=>{const p=w2s(pt.x,pt.y);i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y)});ctx.stroke();
+  ctx.strokeStyle='#c2a878';ctx.lineWidth=40*z;ctx.beginPath();
+  poly.forEach((pt,i)=>{const p=w2s(pt.x,pt.y);i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y)});ctx.stroke();
+  ctx.strokeStyle='rgba(255,248,220,.85)';ctx.lineWidth=3*z;ctx.setLineDash([18*z,16*z]);ctx.beginPath();
+  poly.forEach((pt,i)=>{const p=w2s(pt.x,pt.y);i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y)});ctx.stroke();ctx.setLineDash([])}
+ /* town plazas + names */
+ for(const t of towns){const p=w2s(t.x,t.y);ctx.fillStyle='rgba(210,190,150,.85)';
+  ctx.beginPath();ctx.ellipse(p.x,p.y,150*z,112*z,0,0,6.29);ctx.fill();
+  ctx.strokeStyle='rgba(120,90,50,.6)';ctx.lineWidth=3;ctx.stroke()}
+ /* thorns */
+ for(const t of thorns){if(t.x<x0||t.x>x1||t.y<y0||t.y>y1)continue;const p=w2s(t.x,t.y);
+  ctx.fillStyle='rgba(74,35,90,.30)';ctx.beginPath();ctx.arc(p.x,p.y,t.r*z,0,6.29);ctx.fill();
+  for(let i=0;i<14;i++){const a=i/14*6.28+t.x%1,rr=t.r*(.45+.5*((i*37)%10)/10);
+   const bx=p.x+Math.cos(a)*rr*.55*z,by=p.y+Math.sin(a)*rr*.55*z;
+   ctx.fillStyle=i%2?'#5b2a6e':'#7d3c98';ctx.beginPath();
+   ctx.moveTo(bx-7*z,by+8*z);ctx.lineTo(bx,by-20*z);ctx.lineTo(bx+7*z,by+8*z);ctx.closePath();ctx.fill()}
+  ctx.fillStyle='#c39bd3';ctx.font='bold '+(13*z+2)+'px Georgia';ctx.textAlign='center';
+  ctx.fillText('⚠ thorns',p.x,p.y+t.r*z+14)}
+ /* decor */
+ for(const d of decor){if(d.x<x0||d.x>x1||d.y<y0||d.y>y1)continue;drawDecor(d)}
+ /* buildings */
+ for(const b of buildings){if(b.x>x1||b.x+b.w<x0||b.y>y1||b.y+b.h<y0)continue;drawBuilding(b)}
+ /* shards */
+ const now=performance.now()/1000;
+ for(const sh of shards){if(sh.taken||sh.x<x0||sh.x>x1||sh.y<y0||sh.y>y1)continue;
+  const p=w2s(sh.x,sh.y+Math.sin(now*3+sh.ph)*5),r=13*z;
+  ctx.fillStyle='rgba(255,224,102,.35)';ctx.beginPath();ctx.arc(p.x,p.y,r*1.9,0,6.29);ctx.fill();
+  ctx.fillStyle='#ffe066';ctx.strokeStyle='#b8860b';ctx.lineWidth=1.5;ctx.beginPath();
+  for(let i=0;i<8;i++){const a=i*Math.PI/4+now,rr=i%2?r*.45:r;
+   const px=p.x+Math.cos(a)*rr,py=p.y+Math.sin(a)*rr;i===0?ctx.moveTo(px,py):ctx.lineTo(px,py)}
+  ctx.closePath();ctx.fill();ctx.stroke()}
+ /* landmarks */
+ for(const L of landmarks){if(L.x<x0-100||L.x>x1+100||L.y<y0-100||L.y>y1+100)continue;drawLandmark(L)}
+ /* animals, npcs, vehicles, player */
+ for(const a of animals){if(a.x<x0||a.x>x1||a.y<y0||a.y>y1)continue;const p=w2s(a.x,a.y);
+  ctx.fillStyle={deer:'#a67c52',rabbit:'#d9d9d9',fox:'#e07a2f',goat:'#efe6d5'}[a.kind];
+  ctx.beginPath();ctx.ellipse(p.x,p.y,15*z,10*z,0,0,6.29);ctx.fill();
+  ctx.beginPath();ctx.arc(p.x+14*z,p.y-6*z,7*z,0,6.29);ctx.fill();
+  ctx.fillStyle='#333';ctx.beginPath();ctx.arc(p.x+17*z,p.y-7*z,1.8*z,0,6.29);ctx.fill()}
+ for(const n of npcs){if(n.x<x0||n.x>x1||n.y<y0||n.y>y1)continue;drawPerson(n.x,n.y,n.color,n.name,false);
+  if(dist(S.player.x,S.player.y,n.x,n.y)<230){const p=w2s(n.x,n.y);
+   ctx.font='600 '+(13*z+3)+'px Georgia';ctx.textAlign='center';
+   const w=ctx.measureText(n.name).width+16;
+   ctx.fillStyle='rgba(16,22,38,.82)';roundRect(p.x-w/2,p.y-58*z-14,w,22,7);ctx.fill();
+   ctx.fillStyle='#fff3cf';ctx.fillText(n.name,p.x,p.y-58*z+2)}}
+ for(const v of vehicles)drawVehicle(v);
+ if(!S.inVehicle)drawPerson(S.player.x,S.player.y,'#c0392b','Wren',true);
+ /* town + district labels */
+ ctx.textAlign='center';
+ for(const t of towns){const p=w2s(t.x,t.y-215);if(p.x<-200||p.x>cv.width+200||p.y<-60||p.y>cv.height+60)continue;
+  ctx.font='bold '+(24*z+6)+'px Georgia';ctx.lineWidth=5;ctx.strokeStyle='rgba(20,16,8,.75)';
+  ctx.strokeText('🏘 '+t.name,p.x,p.y);ctx.fillStyle='#fff3cf';ctx.fillText('🏘 '+t.name,p.x,p.y)}
+ /* route lines */
+ const q=activeQuest();
+ if(q&&S.started){const T=questTarget(q);drawRoute(T.x,T.y,'#ffd166','★ '+T.name)}
+ if(S.waypoint)drawRoute(S.waypoint.x,S.waypoint.y,'#2ec4b6','📍 waypoint');
+ /* particles */
+ for(const pt of particles){const p=w2s(pt.x,pt.y);ctx.globalAlpha=1-pt.t/pt.life;
+  ctx.fillStyle=pt.color;ctx.beginPath();ctx.arc(p.x,p.y,pt.r*z,0,6.29);ctx.fill()}
+ ctx.globalAlpha=1;
+ /* cloud shadows */
+ for(const c of clouds){const p=w2s(c.x,c.y);if(p.x<-c.s||p.x>cv.width+c.s)continue;
+  ctx.fillStyle='rgba(20,30,50,.16)';ctx.beginPath();
+  ctx.ellipse(p.x,p.y,c.s*z,c.s*.45*z,0,0,6.29);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.20)';ctx.beginPath();
+  ctx.ellipse(p.x,p.y-14*z,c.s*.8*z,c.s*.36*z,0,0,6.29);ctx.fill()}
+ /* night + lamps + headlights */
+ const dk=darkness();
+ if(dk>0){ctx.fillStyle='rgba(10,14,44,'+dk+')';ctx.fillRect(0,0,cv.width,cv.height);
+  const glow=(x,y,r,color)=>{const p=w2s(x,y);const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r*z);
+   g.addColorStop(0,color);g.addColorStop(1,'rgba(255,200,80,0)');ctx.fillStyle=g;
+   ctx.beginPath();ctx.arc(p.x,p.y,r*z,0,6.29);ctx.fill()};
+  for(const b of buildings)if(b.x>x0&&b.x<x1&&b.y>y0&&b.y<y1)glow(b.x+b.w/2,b.y+b.h/2,120,'rgba(255,190,90,.40)');
+  for(const L of landmarks)if(L.type==='lighthouse'||L.type==='shrine')glow(L.x,L.y,190,'rgba(255,220,130,.45)');
+  glow(S.player.x,S.player.y,165,'rgba(255,210,110,.30)');
+  if(S.inVehicle){const v=S.inVehicle;
+   glow(v.x+Math.cos(v.angle)*210,v.y+Math.sin(v.angle)*210,240,'rgba(255,240,180,.36)')}}
+ /* weather */
+ const inFrost=districtAt(S.player.x,S.player.y).biome==='frost';
+ if(S.weather==='rain'){ctx.strokeStyle=inFrost?'rgba(255,255,255,.85)':'rgba(170,210,255,.65)';ctx.lineWidth=2;
+  ctx.beginPath();for(let i=0;i<170;i++){const rx=(i*137+now*(inFrost?60:520))%cv.width,ry=(i*211+now*(inFrost?120:760))%cv.height;
+   ctx.moveTo(rx,ry);ctx.lineTo(rx+(inFrost?3:-7),ry+(inFrost?7:20))}ctx.stroke()}
+ if(S.weather==='fog'){ctx.fillStyle='rgba(225,232,238,.38)';ctx.fillRect(0,0,cv.width,cv.height);
+  for(let i=0;i<8;i++){ctx.fillStyle='rgba(240,245,248,.30)';ctx.beginPath();
+   ctx.ellipse((i*331+now*22)%(cv.width+400)-200,(i*173)%cv.height,300,64,0,0,6.29);ctx.fill()}}}
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);
+ ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function drawRoute(tx,ty,color,label){const a=w2s(S.player.x,S.player.y),b=w2s(tx,ty),z=cam.zoom;
+ ctx.strokeStyle=color;ctx.lineWidth=4;ctx.setLineDash([14,11]);ctx.lineDashOffset=-performance.now()/28;
+ ctx.beginPath();ctx.moveTo(a.x,a.y);
+ const mx=(a.x+b.x)/2,my=(a.y+b.y)/2-40;ctx.quadraticCurveTo(mx,my,b.x,b.y);ctx.stroke();ctx.setLineDash([]);
+ const dd=Math.round(dist(S.player.x,S.player.y,tx,ty));
+ if(b.x>-80&&b.x<cv.width+80&&b.y>-80&&b.y<cv.height+80){
+  ctx.fillStyle=color;ctx.beginPath();ctx.arc(b.x,b.y,17+Math.sin(performance.now()/220)*4,0,6.29);ctx.fill();
+  ctx.fillStyle='#3a2405';ctx.font='bold 19px Georgia';ctx.textAlign='center';ctx.fillText('★',b.x,b.y+7);
+  ctx.font='bold 15px Georgia';ctx.lineWidth=4;ctx.strokeStyle='rgba(20,16,8,.8)';
+  ctx.strokeText(label+' · '+dd+' m',b.x,b.y-30);ctx.fillStyle='#fff3cf';ctx.fillText(label+' · '+dd+' m',b.x,b.y-30)}
+ else{const ang=Math.atan2(b.y-a.y,b.x-a.x);
+  const ex=clamp(b.x,70,cv.width-70),ey=clamp(b.y,110,cv.height-110);
+  ctx.save();ctx.translate(ex,ey);ctx.rotate(ang);ctx.fillStyle=color;
+  ctx.beginPath();ctx.moveTo(26,0);ctx.lineTo(-14,-15);ctx.lineTo(-6,0);ctx.lineTo(-14,15);ctx.closePath();ctx.fill();ctx.restore();
+  ctx.font='bold 14px Georgia';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='rgba(20,16,8,.8)';
+  ctx.strokeText(label+' · '+dd+' m',ex,ey+36);ctx.fillStyle='#fff3cf';ctx.fillText(label+' · '+dd+' m',ex,ey+36)}}
+function drawDecor(d){const p=w2s(d.x,d.y),z=cam.zoom*d.s;
+ ctx.fillStyle='rgba(0,0,0,.20)';ctx.beginPath();ctx.ellipse(p.x+5*z,p.y+8*z,15*z,6*z,0,0,6.29);ctx.fill();
+ if(d.kind==='pine'){ctx.fillStyle='#5d4028';ctx.fillRect(p.x-3*z,p.y,6*z,16*z);
+  ctx.fillStyle='#2d5a2e';for(let i=0;i<3;i++){ctx.beginPath();
+   ctx.moveTo(p.x,p.y-(44-i*13)*z);ctx.lineTo(p.x-(22-i*5)*z,p.y-(8-i*10)*z);
+   ctx.lineTo(p.x+(22-i*5)*z,p.y-(8-i*10)*z);ctx.closePath();ctx.fill()}}
+ else if(d.kind==='tree'){ctx.fillStyle='#6b4a2b';ctx.fillRect(p.x-3.5*z,p.y,7*z,18*z);
+  ctx.fillStyle='#4e7d3a';ctx.beginPath();ctx.arc(p.x,p.y-16*z,21*z,0,6.29);ctx.fill();
+  ctx.fillStyle='#63954c';ctx.beginPath();ctx.arc(p.x-9*z,p.y-24*z,13*z,0,6.29);ctx.fill();
+  ctx.fillStyle='#e63946';for(let i=0;i<4;i++){ctx.beginPath();
+   ctx.arc(p.x+Math.cos(d.ph+i*1.7)*13*z,p.y-16*z+Math.sin(d.ph+i*1.7)*11*z,2.6*z,0,6.29);ctx.fill()}}
+ else if(d.kind==='rock'){ctx.fillStyle='#8d8d99';ctx.beginPath();
+  ctx.moveTo(p.x-17*z,p.y+9*z);ctx.lineTo(p.x-8*z,p.y-13*z);ctx.lineTo(p.x+8*z,p.y-17*z);
+  ctx.lineTo(p.x+18*z,p.y+9*z);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#a8a8b5';ctx.beginPath();ctx.moveTo(p.x-8*z,p.y-13*z);
+  ctx.lineTo(p.x+8*z,p.y-17*z);ctx.lineTo(p.x+3*z,p.y+2*z);ctx.closePath();ctx.fill()}
+ else if(d.kind==='cactus'){ctx.fillStyle='#3a7d44';roundRect(p.x-6*z,p.y-34*z,12*z,42*z,6*z);ctx.fill();
+  roundRect(p.x-17*z,p.y-24*z,9*z,20*z,4*z);ctx.fill();roundRect(p.x+8*z,p.y-29*z,9*z,24*z,4*z);ctx.fill()}
+ else if(d.kind==='crystal'){ctx.fillStyle='rgba(155,93,229,.9)';
+  for(let i=-1;i<2;i++){ctx.beginPath();ctx.moveTo(p.x+i*11*z-6*z,p.y+9*z);
+   ctx.lineTo(p.x+i*11*z,p.y-(30-Math.abs(i)*9)*z);ctx.lineTo(p.x+i*11*z+6*z,p.y+9*z);ctx.closePath();ctx.fill()}
+  ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.moveTo(p.x-2*z,p.y-28*z);
+  ctx.lineTo(p.x+2*z,p.y-28*z);ctx.lineTo(p.x,p.y);ctx.closePath();ctx.fill()}
+ else if(d.kind==='hay'){ctx.fillStyle='#d9a441';ctx.beginPath();ctx.arc(p.x,p.y,16*z,0,6.29);ctx.fill();
+  ctx.strokeStyle='#a87b24';ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,10*z,0,6.29);ctx.stroke();
+  ctx.beginPath();ctx.arc(p.x,p.y,4.5*z,0,6.29);ctx.stroke()}
+ else if(d.kind==='reed'){ctx.strokeStyle='#4a7d4f';ctx.lineWidth=2.5;
+  for(let i=-2;i<3;i++){ctx.beginPath();ctx.moveTo(p.x+i*6*z,p.y+9*z);
+   ctx.quadraticCurveTo(p.x+i*8*z,p.y-14*z,p.x+(i*9+Math.sin(d.ph)*4)*z,p.y-28*z);ctx.stroke()}}
+ else if(d.kind==='barrel'){ctx.fillStyle='#8a5a33';roundRect(p.x-11*z,p.y-15*z,22*z,26*z,5*z);ctx.fill();
+  ctx.strokeStyle='#5d3a1e';ctx.lineWidth=2.5;ctx.beginPath();
+  ctx.moveTo(p.x-11*z,p.y-6*z);ctx.lineTo(p.x+11*z,p.y-6*z);
+  ctx.moveTo(p.x-11*z,p.y+4*z);ctx.lineTo(p.x+11*z,p.y+4*z);ctx.stroke()}
+ else if(d.kind==='lamp'){ctx.fillStyle='#333';ctx.fillRect(p.x-2*z,p.y-30*z,4*z,38*z);
+  ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(p.x,p.y-34*z,7*z,0,6.29);ctx.fill()}
+ else{ctx.fillStyle='rgba(150,110,60,.7)';ctx.beginPath();ctx.ellipse(p.x,p.y,22*z,8*z,0,0,6.29);ctx.fill()}}
+function drawBuilding(b){const p=w2s(b.x,b.y),z=cam.zoom,w=b.w*z,h=b.h*z;
+ ctx.fillStyle='rgba(0,0,0,.28)';roundRect(p.x+7*z,p.y+9*z,w,h,7*z);ctx.fill();
+ ctx.fillStyle='#f2e3c6';roundRect(p.x,p.y,w,h,6*z);ctx.fill();
+ ctx.strokeStyle='rgba(90,60,30,.55)';ctx.lineWidth=2;ctx.stroke();
+ ctx.fillStyle=b.roof;ctx.beginPath();ctx.moveTo(p.x-7*z,p.y+16*z);
+ ctx.lineTo(p.x+w/2,p.y-24*z);ctx.lineTo(p.x+w+7*z,p.y+16*z);ctx.lineTo(p.x+w-5*z,p.y+16*z);
+ ctx.lineTo(p.x+w/2,p.y-12*z);ctx.lineTo(p.x+5*z,p.y+16*z);ctx.closePath();ctx.fill();
+ ctx.fillStyle=darkness()>.15?'#ffd166':'#7fb3d5';
+ const cols=Math.max(2,Math.floor(b.w/30));
+ for(let i=0;i<cols;i++){ctx.fillRect(p.x+(10+i*(b.w-24)/Math.max(1,cols-1))*z,p.y+26*z,13*z,15*z)}
+ ctx.fillStyle='#6b4a2b';ctx.fillRect(p.x+w/2-8*z,p.y+h-27*z,16*z,27*z);
+ ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(p.x+w/2+5*z,p.y+h-13*z,2.2*z,0,6.29);ctx.fill();
+ if(b.label){ctx.font='bold '+(13*z+3)+'px Georgia';ctx.textAlign='center';
+  ctx.lineWidth=4;ctx.strokeStyle='rgba(20,16,8,.8)';
+  ctx.strokeText(b.kind==='inn'?'🛏 ':'🛒 '+b.label,p.x+w/2,p.y-30*z);
+  ctx.fillStyle='#ffe9b8';ctx.fillText(b.kind==='inn'?'🛏 '+b.label:'🛒 '+b.label,p.x+w/2,p.y-30*z)}}
+const LM_ICON={lighthouse:'🗼',tower:'🏰',shrine:'⛩',bridge:'🌉',ruin:'🏛',windmill:'🎡',observatory:'🔭',statue:'🗿',tree:'🌳',cave:'🕳'};
+function drawLandmark(L){const p=w2s(L.x,L.y),z=cam.zoom;
+ ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(p.x+6*z,p.y+34*z,44*z,13*z,0,0,6.29);ctx.fill();
+ ctx.fillStyle=L.discovered?'rgba(255,209,102,.30)':'rgba(255,255,255,.16)';
+ ctx.beginPath();ctx.arc(p.x,p.y,52*z,0,6.29);ctx.fill();
+ ctx.strokeStyle=L.discovered?'#ffd166':'rgba(255,255,255,.55)';ctx.lineWidth=2.5;
+ ctx.setLineDash([7,6]);ctx.beginPath();ctx.arc(p.x,p.y,52*z,0,6.29);ctx.stroke();ctx.setLineDash([]);
+ if(L.type==='lighthouse'||L.type==='tower'||L.type==='observatory'){
+  ctx.fillStyle='#e8e0cc';ctx.beginPath();ctx.moveTo(p.x-17*z,p.y+36*z);
+  ctx.lineTo(p.x-11*z,p.y-52*z);ctx.lineTo(p.x+11*z,p.y-52*z);ctx.lineTo(p.x+17*z,p.y+36*z);ctx.closePath();ctx.fill();
+  ctx.fillStyle=L.type==='lighthouse'?'#c0392b':'#33526b';
+  ctx.fillRect(p.x-14.5*z,p.y-26*z,29*z,15*z);ctx.fillRect(p.x-16*z,p.y+4*z,32*z,15*z);
+  ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(p.x,p.y-60*z,11*z,0,6.29);ctx.fill();
+  ctx.fillStyle='#8a4b12';ctx.beginPath();ctx.moveTo(p.x-15*z,p.y-68*z);
+  ctx.lineTo(p.x,p.y-86*z);ctx.lineTo(p.x+15*z,p.y-68*z);ctx.closePath();ctx.fill()}
+ else if(L.type==='windmill'){ctx.fillStyle='#d9c9a3';ctx.beginPath();
+  ctx.moveTo(p.x-19*z,p.y+36*z);ctx.lineTo(p.x-9*z,p.y-38*z);ctx.lineTo(p.x+9*z,p.y-38*z);
+  ctx.lineTo(p.x+19*z,p.y+36*z);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#7c4a21';ctx.lineWidth=5*z;const rot=performance.now()/900;
+  for(let i=0;i<4;i++){const a=rot+i*Math.PI/2;ctx.beginPath();ctx.moveTo(p.x,p.y-42*z);
+   ctx.lineTo(p.x+Math.cos(a)*44*z,p.y-42*z+Math.sin(a)*44*z);ctx.stroke();
+   ctx.fillStyle='rgba(255,248,220,.9)';ctx.beginPath();
+   ctx.arc(p.x+Math.cos(a)*44*z,p.y-42*z+Math.sin(a)*44*z,8*z,0,6.29);ctx.fill()}}
+ else if(L.type==='shrine'){ctx.fillStyle='#8d8d99';roundRect(p.x-26*z,p.y+8*z,52*z,28*z,5*z);ctx.fill();
+  ctx.fillStyle='#c0392b';ctx.fillRect(p.x-24*z,p.y-30*z,9*z,44*z);ctx.fillRect(p.x+15*z,p.y-30*z,9*z,44*z);
+  ctx.beginPath();ctx.moveTo(p.x-38*z,p.y-30*z);ctx.quadraticCurveTo(p.x,p.y-52*z,p.x+38*z,p.y-30*z);
+  ctx.lineTo(p.x+30*z,p.y-20*z);ctx.quadraticCurveTo(p.x,p.y-38*z,p.x-30*z,p.y-20*z);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(p.x,p.y-2*z,9*z,0,6.29);ctx.fill()}
+ else if(L.type==='bridge'){ctx.fillStyle='#8a5a33';roundRect(p.x-58*z,p.y-13*z,116*z,26*z,7*z);ctx.fill();
+  ctx.strokeStyle='#5d3a1e';ctx.lineWidth=3;
+  for(let i=-4;i<5;i++){ctx.beginPath();ctx.moveTo(p.x+i*13*z,p.y-13*z);ctx.lineTo(p.x+i*13*z,p.y+13*z);ctx.stroke()}
+  ctx.fillStyle='#a67c52';ctx.fillRect(p.x-58*z,p.y-24*z,116*z,8*z);ctx.fillRect(p.x-58*z,p.y+16*z,116*z,8*z)}
+ else if(L.type==='tree'){ctx.fillStyle='#5d4028';ctx.fillRect(p.x-8*z,p.y-6*z,16*z,44*z);
+  ctx.fillStyle='#2d5a2e';ctx.beginPath();ctx.arc(p.x,p.y-42*z,46*z,0,6.29);ctx.fill();
+  ctx.fillStyle='#3f7d3a';ctx.beginPath();ctx.arc(p.x-26*z,p.y-24*z,28*z,0,6.29);ctx.fill();
+  ctx.beginPath();ctx.arc(p.x+26*z,p.y-24*z,28*z,0,6.29);ctx.fill();
+  ctx.fillStyle='#ffe066';for(let i=0;i<7;i++){ctx.beginPath();
+   ctx.arc(p.x+Math.cos(i*2.4)*32*z,p.y-42*z+Math.sin(i*2.4)*28*z,3.4*z,0,6.29);ctx.fill()}}
+ else{ctx.fillStyle='#b8b0a0';
+  for(let i=-1;i<2;i++){ctx.fillRect(p.x+i*26*z-8*z,p.y-(i===0?58:40)*z,16*z,(i===0?94:76)*z);
+   ctx.fillStyle='#d5cdbb';ctx.fillRect(p.x+i*26*z-11*z,p.y-(i===0?66:48)*z,22*z,9*z);ctx.fillStyle='#b8b0a0'}
+  ctx.fillRect(p.x-44*z,p.y+30*z,88*z,10*z)}
+ const near=dist(S.player.x,S.player.y,L.x,L.y)<620;
+ if(near||L.discovered){ctx.font='bold '+(15*z+3)+'px Georgia';ctx.textAlign='center';
+  const label=(L.discovered?'◆ ':'◇ ')+L.name;
+  ctx.lineWidth=4.5;ctx.strokeStyle='rgba(20,16,8,.85)';
+  ctx.strokeText(label,p.x,p.y+62*z);ctx.fillStyle=L.discovered?'#ffd166':'#ffffff';
+  ctx.fillText(label,p.x,p.y+62*z)}}
+function drawPerson(x,y,color,name,isPlayer){const p=w2s(x,y),z=cam.zoom;
+ const bob=S.started?Math.sin(performance.now()/160+(isPlayer?0:x))*(isPlayer&&S.player.moving?3:1.2):0;
+ ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(p.x,p.y+20*z,15*z,6*z,0,0,6.29);ctx.fill();
+ ctx.fillStyle='#34495e';ctx.fillRect(p.x-9*z,p.y+4*z+bob*.4,7*z,16*z);
+ ctx.fillRect(p.x+2*z,p.y+4*z-bob*.4,7*z,16*z);
+ ctx.fillStyle=color;roundRect(p.x-13*z,p.y-20*z+bob,26*z,27*z,8*z);ctx.fill();
+ ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1.6;ctx.stroke();
+ ctx.fillStyle='#f2c79b';ctx.beginPath();ctx.arc(p.x,p.y-30*z+bob,11.5*z,0,6.29);ctx.fill();
+ ctx.fillStyle=isPlayer?'#5d3a1e':'#3a2a1a';ctx.beginPath();
+ ctx.arc(p.x,p.y-34*z+bob,11.5*z,Math.PI,0);ctx.fill();
+ if(isPlayer){ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(p.x+15*z,p.y-8*z+bob,6*z,0,6.29);ctx.fill();
+  ctx.strokeStyle='#b8860b';ctx.stroke();
+  ctx.fillStyle='rgba(255,209,102,.28)';ctx.beginPath();ctx.arc(p.x,p.y-4*z,30*z,0,6.29);ctx.fill();
+  ctx.font='bold '+(13*z+3)+'px Georgia';ctx.textAlign='center';ctx.lineWidth=4;
+  ctx.strokeStyle='rgba(20,16,8,.85)';ctx.strokeText('🧭 Wren (you)',p.x,p.y-52*z);
+  ctx.fillStyle='#ffd166';ctx.fillText('🧭 Wren (you)',p.x,p.y-52*z)}}
+function drawVehicle(v){const p=w2s(v.x,v.y),z=cam.zoom;
+ ctx.save();ctx.translate(p.x,p.y);ctx.rotate(v.angle);ctx.scale(z,z);
+ ctx.fillStyle='rgba(0,0,0,.32)';roundRect(-34,-17,74,42,13);ctx.fill();
+ ctx.fillStyle='#222';[[-24,-21],[18,-21],[-24,13],[18,13]].forEach(w=>{roundRect(w[0],w[1],17,9,4);ctx.fill()});
+ ctx.fillStyle=v.color;roundRect(-38,-20,78,40,13);ctx.fill();
+ ctx.strokeStyle='rgba(0,0,0,.45)';ctx.lineWidth=2.4;ctx.stroke();
+ ctx.fillStyle='rgba(255,255,255,.85)';roundRect(-38,-20,78,11,6);ctx.fill();
+ ctx.fillStyle='#bfe8ff';roundRect(-8,-15,30,30,7);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#f2c79b';if(S.inVehicle===v){ctx.beginPath();ctx.arc(5,0,8,0,6.29);ctx.fill();
+  ctx.fillStyle='#5d3a1e';ctx.beginPath();ctx.arc(5,0,8,Math.PI,0);ctx.fill()}
+ ctx.fillStyle='#ffe9a8';ctx.beginPath();ctx.arc(38,-13,5,0,6.29);ctx.arc(38,13,5,0,6.29);ctx.fill();
+ ctx.fillStyle='#c0392b';ctx.fillRect(-40,-15,5,9);ctx.fillRect(-40,6,5,9);
+ ctx.restore();
+ if(dist(S.player.x,S.player.y,v.x,v.y)<560){ctx.font='bold '+(13*z+3)+'px Georgia';ctx.textAlign='center';
+  ctx.lineWidth=4;ctx.strokeStyle='rgba(20,16,8,.85)';
+  const label='🚗 '+v.name+(S.inVehicle===v?' · '+Math.round(v.speed/6)+' km/h':'');
+  ctx.strokeText(label,p.x,p.y-42*z);ctx.fillStyle='#fff3cf';ctx.fillText(label,p.x,p.y-42*z)}}
+function drawMinimap(){const mm=$('minimap'),c=mm.getContext('2d'),sx=mm.width/WORLD.w,sy=mm.height/WORLD.h;
+ c.clearRect(0,0,mm.width,mm.height);
+ for(const d of districts){c.fillStyle=d.ground;c.fillRect(d.x*sx,d.y*sy,1200*sx,1200*sy)}
+ c.fillStyle='#3d8bc2';c.beginPath();c.ellipse(lake.x*sx,lake.y*sy,lake.rx*sx,lake.ry*sy,0,0,6.29);c.fill();
+ c.strokeStyle='#3d8bc2';c.lineWidth=3;c.beginPath();
+ for(let y=240;y<=3360;y+=160){const x=riverX(y)*sx;y===240?c.moveTo(x,y*sy):c.lineTo(x,y*sy)}c.stroke();
+ c.strokeStyle='rgba(255,248,220,.9)';c.lineWidth=1.6;
+ for(const poly of roadPolys){c.beginPath();poly.forEach((pt,i)=>i===0?c.moveTo(pt.x*sx,pt.y*sy):c.lineTo(pt.x*sx,pt.y*sy));c.stroke()}
+ for(const t of towns){c.fillStyle='#fff';c.fillRect(t.x*sx-2.5,t.y*sy-2.5,5,5)}
+ for(const L of landmarks){c.fillStyle=L.discovered?'#ffd166':'rgba(255,255,255,.55)';
+  c.beginPath();c.arc(L.x*sx,L.y*sy,L.discovered?3:2,0,6.29);c.fill()}
+ const q=activeQuest();
+ if(q){const T=questTarget(q);c.strokeStyle='#ffd166';c.lineWidth=2;c.setLineDash([4,3]);
+  c.beginPath();c.moveTo(S.player.x*sx,S.player.y*sy);c.lineTo(T.x*sx,T.y*sy);c.stroke();c.setLineDash([]);
+  c.fillStyle='#ffd166';c.font='bold 13px Georgia';c.textAlign='center';c.fillText('★',T.x*sx,T.y*sy+4)}
+ c.fillStyle='#e63946';c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();
+ c.arc(S.player.x*sx,S.player.y*sy,4.5,0,6.29);c.fill();c.stroke()}
+function drawFullMap(){const fm=$('fullmap'),c=fm.getContext('2d'),sx=fm.width/WORLD.w,sy=fm.height/WORLD.h;
+ c.clearRect(0,0,fm.width,fm.height);
+ for(const d of districts){c.fillStyle=d.ground;c.fillRect(d.x*sx,d.y*sy,1200*sx,1200*sy);
+  c.strokeStyle='rgba(60,40,20,.55)';c.lineWidth=2;c.strokeRect(d.x*sx,d.y*sy,1200*sx,1200*sy)}
+ c.fillStyle='#3d8bc2';c.beginPath();c.ellipse(lake.x*sx,lake.y*sy,lake.rx*sx,lake.ry*sy,0,0,6.29);c.fill();
+ c.strokeStyle='#3d8bc2';c.lineWidth=9;c.beginPath();
+ for(let y=240;y<=3360;y+=120){const x=riverX(y)*sx;y===240?c.moveTo(x,y*sy):c.lineTo(x,y*sy)}c.stroke();
+ c.strokeStyle='#c2a878';c.lineWidth=5;
+ for(const poly of roadPolys){c.beginPath();poly.forEach((pt,i)=>i===0?c.moveTo(pt.x*sx,pt.y*sy):c.lineTo(pt.x*sx,pt.y*sy));c.stroke()}
+ for(const d of districts){c.font='bold 17px Georgia';c.textAlign='center';c.lineWidth=4;
+  c.strokeStyle='rgba(20,16,8,.7)';c.strokeText(d.icon+' '+d.name,d.cx*sx,(d.y+52)*sy+8);
+  c.fillStyle='#fff3cf';c.fillText(d.icon+' '+d.name,d.cx*sx,(d.y+52)*sy+8)}
+ for(const t of towns){c.fillStyle='#fff';c.strokeStyle='#7c4a21';c.lineWidth=2;
+  c.beginPath();c.arc(t.x*sx,t.y*sy,7,0,6.29);c.fill();c.stroke();
+  c.font='bold 14px Georgia';c.textAlign='center';c.lineWidth=4;c.strokeStyle='rgba(20,16,8,.8)';
+  c.strokeText('🏘 '+t.name,t.x*sx,t.y*sy-13);c.fillStyle='#fff';c.fillText('🏘 '+t.name,t.x*sx,t.y*sy-13)}
+ for(const L of landmarks){c.font='15px Georgia';c.textAlign='center';
+  c.fillStyle=L.discovered?'#ffd166':'rgba(255,255,255,.85)';
+  c.fillText(L.discovered?'◆':'◇',L.x*sx,L.y*sy+5);
+  if(L.discovered){c.font='11.5px Georgia';c.lineWidth=3;c.strokeStyle='rgba(20,16,8,.8)';
+   c.strokeText(L.name,L.x*sx,L.y*sy+19);c.fillStyle='#ffe9b8';c.fillText(L.name,L.x*sx,L.y*sy+19)}}
+ for(const v of vehicles){c.font='15px Georgia';c.textAlign='center';c.fillText('🚗',v.x*sx,v.y*sy+5)}
+ const q=activeQuest();
+ if(q){const T=questTarget(q);c.strokeStyle='#ffd166';c.lineWidth=3.5;c.setLineDash([9,7]);
+  c.beginPath();c.moveTo(S.player.x*sx,S.player.y*sy);c.lineTo(T.x*sx,T.y*sy);c.stroke();c.setLineDash([]);
+  c.font='bold 30px Georgia';c.textAlign='center';c.fillStyle='#ffd166';
+  c.fillText('★',T.x*sx,T.y*sy+10);
+  c.font='bold 15px Georgia';c.lineWidth=4;c.strokeStyle='rgba(20,16,8,.85)';
+  c.strokeText(q.title+' → '+T.name,T.x*sx,T.y*sy-18);c.fillStyle='#ffd166';
+  c.fillText(q.title+' → '+T.name,T.x*sx,T.y*sy-18)}
+ if(S.waypoint){c.strokeStyle='#2ec4b6';c.lineWidth=3;c.setLineDash([7,6]);
+  c.beginPath();c.moveTo(S.player.x*sx,S.player.y*sy);c.lineTo(S.waypoint.x*sx,S.waypoint.y*sy);c.stroke();c.setLineDash([])}
+ c.fillStyle='#e63946';c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();
+ c.arc(S.player.x*sx,S.player.y*sy,9,0,6.29);c.fill();c.stroke();
+ c.font='bold 15px Georgia';c.textAlign='center';c.lineWidth=4;c.strokeStyle='rgba(20,16,8,.85)';
+ c.strokeText('● Wren — '+districtAt(S.player.x,S.player.y).name,S.player.x*sx,S.player.y*sy+30);
+ c.fillStyle='#fff';c.fillText('● Wren — '+districtAt(S.player.x,S.player.y).name,S.player.x*sx,S.player.y*sy+30)}
+/* ---------- URL params (screenshots / tests, real state) ---------- */
+function applyParams(){const shot=params.get('shot');
+ if(params.get('difficulty')&&DIFF[params.get('difficulty')])S.difficulty=params.get('difficulty');
+ if(params.get('time'))S.timeH=parseFloat(params.get('time'));
+ if(params.get('weather'))S.weather=params.get('weather');
+ const questN=params.get('quest');
+ if(questN!==null){const n=clamp(parseInt(questN,10)||0,0,8);
+  for(let i=0;i<n;i++){quests[i].state='done';S.questsDone++;S.coins+=quests[i].coins;S.xp+=quests[i].xp}
+  S.mainIdx=n;if(n<8)quests[n].state='active'}
+ const at=params.get('at');
+ if(at!==null&&landmarks[parseInt(at,10)]){const L=landmarks[parseInt(at,10)];
+  S.player.x=L.x+120;S.player.y=L.y+90}
+ if(shot==='town'||shot==='quest'){S.player.x=towns[2].x-60;S.player.y=towns[2].y+150;S.timeH=10.2;S.weather='clear';
+  landmarks[15].discovered=true;landmarks[16].discovered=true;landmarks[24].discovered=true;S.discovered=3;
+  S.shards=7;shards.slice(0,7).forEach(s=>s.taken=true);S.coins=145;S.xp=260}
+ if(shot==='drive'){const v=vehicles[5];v.x=landmarks[33].x-330;v.y=landmarks[33].y+230;v.angle=-.62;v.speed=470;
+  S.inVehicle=v;S.cruise=true;S.player.x=v.x;S.player.y=v.y;S.timeH=18.6;S.weather='clear';
+  landmarks[33].discovered=true;landmarks[34].discovered=true;S.discovered=2;S.shards=19;S.coins=310;S.xp=540}
+ if(shot==='map'){S.player.x=towns[2].x;S.player.y=towns[2].y;
+  [0,3,7,12,15,18,21,24,27,30,33].forEach(i=>landmarks[i].discovered=true);S.discovered=11;S.shards=23;S.coins=420;S.xp=760}
+ if(params.get('drive')==='1'&&!S.inVehicle){const v=vehicles[0];S.inVehicle=v;
+  S.player.x=v.x;S.player.y=v.y;v.speed=320}
+ if(shot&&shot!=='start'||params.get('auto')==='1')startGame();
+ if(shot==='map'||params.get('map')==='1')toggleMap();
+ if(shot==='quest')toggleQuests();
+ cam.x=S.player.x;cam.y=S.player.y;S.district=districtAt(S.player.x,S.player.y).id;
+ recomputeScore();updateHUD()}
+/* ---------- test hooks ---------- */
+window.__game={state:S,districts,landmarks,quests,shards,vehicles,towns,npcs,buildings,world:WORLD,seed:SEED,
+ counts:{districts:districts.length,landmarks:landmarks.length,quests:quests.length,
+  mainQuests:quests.filter(q=>q.kind==='main').length,sideQuests:quests.filter(q=>q.kind==='side').length,
+  shards:shards.length,vehicles:vehicles.length,towns:towns.length,npcs:npcs.length},
+ start:startGame,interact,activeQuest,questTarget,
+ teleport:(x,y)=>{S.player.x=x;S.player.y=y;if(S.inVehicle){S.inVehicle.x=x;S.inVehicle.y=y}
+  cam.x=x;cam.y=y;updateHUD()},
+ teleportToQuest:()=>{const q=activeQuest();if(!q)return null;const T=questTarget(q);
+  window.__game.teleport(T.x+30,T.y+30);return T},
+ damage:n=>{S.hp-=n;if(S.hp<=0)respawn();updateHUD()},
+ setTime:h=>{S.timeH=h;updateHUD()}};
+/* ---------- main loop ---------- */
+applyParams();
+if(!S.started)$('startScreen').style.display='flex';
+function frame(now){const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
+ update(dt);drawWorld();
+ if(!S.started){cam.x=towns[0].x-330+Math.sin(now/9000)*120;cam.y=towns[0].y-120+Math.cos(now/11000)*80;
+  cam.zoom=clamp(Math.min(cv.width/1250,cv.height/820),.55,1.05)}
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script>
+</body></html>
