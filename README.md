@@ -82,13 +82,13 @@ URL parameters (real game state, handy for screenshots):
 
 ## Screenshots
 
-1. `screenshots/1-start.png` — start screen: title, spec counts, story,
+1. `screenshots/1-start.jpg` — start screen: title, spec counts, story,
    controls and difficulty over the living harbour world.
-2. `screenshots/2-town-quest.png` — on foot in Kingsmere: quest tracker,
+2. `screenshots/2-town-quest.jpg` — on foot in Kingsmere: quest tracker,
    golden route to the Bell Tower, minimap, NPCs, buildings and a vehicle.
-3. `screenshots/3-driving.png` — driving the Dune Comet at dusk past the
+3. `screenshots/3-driving.jpg` — driving the Dune Comet at dusk past the
    Dune Observatory: speedometer, headlights, dust, route and HUD.
-4. `screenshots/4-map.png` — the full Ember Atlas map: 12 districts,
+4. `screenshots/4-map.jpg` — the full Ember Atlas map: 12 districts,
    36 landmarks, towns, roads, route line and quest target.
 
 MIT licensed. Original work; no external assets.
